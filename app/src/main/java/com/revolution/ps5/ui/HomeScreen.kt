@@ -25,17 +25,17 @@ class HomeScreen(private val activity: Activity) {
     fun show(selectedGame: Game? = null) {
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(10), dp(16), dp(10))
+            setPadding(dp(22), dp(14), dp(22), dp(14))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(5, 20, 57), Color.rgb(3, 8, 25), Color.rgb(2, 5, 17))
+                intArrayOf(Color.rgb(8, 28, 72), Color.rgb(4, 9, 27), Color.rgb(2, 5, 16))
             )
         }
 
         val header = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(TextView(activity).apply {
-            text = "◉"
-            textSize = 30f
+            text = "◈"
+            textSize = 36f
             setTextColor(Color.rgb(91, 170, 255))
             setPadding(0, 0, dp(10), 0)
         })
@@ -56,7 +56,7 @@ class HomeScreen(private val activity: Activity) {
                 textSize = 12f
                 gravity = Gravity.CENTER
                 setTextColor(if (index == 0) white else muted)
-                setPadding(dp(15), dp(8), dp(15), dp(8))
+                setPadding(dp(16), dp(10), dp(16), dp(10))
                 if (index == 0) background = rounded(Color.rgb(0, 91, 210), 24)
                 setOnClickListener {
                     when (index) {
@@ -75,9 +75,9 @@ class HomeScreen(private val activity: Activity) {
             gravity = Gravity.CENTER_VERTICAL
         }
         val gameCards = listOf(
-            Triple("GOD OF WAR", "RAGNARÖK", intArrayOf(Color.rgb(22, 75, 131), Color.rgb(12, 25, 58))),
-            Triple("MARVEL", "SPIDER-MAN 2", intArrayOf(Color.rgb(128, 25, 36), Color.rgb(48, 12, 28))),
-            Triple("HORIZON", "FORBIDDEN WEST", intArrayOf(Color.rgb(27, 104, 160), Color.rgb(13, 37, 72))),
+            Triple("GOD OF WAR", "RAGNARÖK", intArrayOf(Color.rgb(35, 103, 168), Color.rgb(8, 22, 54))),
+            Triple("MARVEL", "SPIDER-MAN 2", intArrayOf(Color.rgb(174, 35, 49), Color.rgb(54, 10, 31))),
+            Triple("HORIZON", "FORBIDDEN WEST", intArrayOf(Color.rgb(35, 132, 183), Color.rgb(10, 37, 77))),
             Triple("THE LAST OF US", "PART I", intArrayOf(Color.rgb(75, 78, 77), Color.rgb(24, 29, 34))),
             Triple("+", "ADICIONAR JOGO", intArrayOf(Color.rgb(24, 39, 73), Color.rgb(9, 17, 38)))
         )
@@ -89,8 +89,8 @@ class HomeScreen(private val activity: Activity) {
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TL_BR, card.third
                 ).apply {
-                    cornerRadius = dp(12).toFloat()
-                    if (index == 0) setStroke(dp(2), Color.rgb(0, 157, 255))
+                    cornerRadius = dp(16).toFloat()
+                    if (index == 0) setStroke(dp(2), Color.rgb(0, 190, 255))
                 }
                 setOnClickListener {
                     if (index == 4) (activity as? MainActivity)?.selectGameFile()
@@ -103,11 +103,11 @@ class HomeScreen(private val activity: Activity) {
             }, if (index == 4) 34f else 26f, white, true))
             tile.addView(text(card.first, 10f, Color.rgb(205, 224, 255), true))
             tile.addView(text(card.second, 11f, white, true))
-            games.addView(tile, LinearLayout.LayoutParams(0, dp(118), 1f).apply {
+            games.addView(tile, LinearLayout.LayoutParams(0, dp(138), 1f).apply {
                 setMargins(dp(4), dp(3), dp(4), dp(3))
             })
         }
-        root.addView(games, LinearLayout.LayoutParams(-1, dp(126)))
+        root.addView(games, LinearLayout.LayoutParams(-1, dp(146)))
 
         val lower = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -116,7 +116,7 @@ class HomeScreen(private val activity: Activity) {
         val feature = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setPadding(dp(18), dp(10), dp(18), dp(10))
         }
         feature.addView(text("▏ EM DESTAQUE", 11f, Color.rgb(0, 174, 255), true))
         feature.addView(text(selectedGame?.displayName ?: "Sua biblioteca de jogos", 23f, white, true))
@@ -199,7 +199,7 @@ class HomeScreen(private val activity: Activity) {
         setOnClickListener {
             Toast.makeText(activity, "Botão touch: $symbol (demonstração)", Toast.LENGTH_SHORT).show()
         }
-        layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+        layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply {
             setMargins(dp(2), dp(2), dp(2), dp(2))
         }
     }
