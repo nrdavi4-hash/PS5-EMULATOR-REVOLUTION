@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
@@ -13,6 +14,24 @@ import android.widget.TextView
 
 class TouchControlsView(context: Context) : FrameLayout(context) {
 
+    // Carrega a biblioteca nativa C++ (ps4emu)
+    companion object {
+        init {
+            System.loadLibrary("ps4emu")
+        }
+
+        // Códigos de mapeamento dos botões
+        const val BTN_CROSS = 1     // X
+        const val BTN_CIRCLE = 2    // Círculo
+        const val BTN_SQUARE = 3    // Quadrado
+        const val BTN_TRIANGLE = 4  // Triângulo
+    }
+
+    // Declaração das funções nativas (JNI) implementadas no main.cpp
+    private external fun sendButtonInput(buttonCode: Int, isPressed: Boolean)
+    external fun launchGame(gameTitle: String): Boolean
+
+    // Cores e estilos da interface
     private val whiteSoft = Color.argb(210, 255, 255, 255)
     private val ctrlBg = Color.argb(45, 40, 45, 60)
     private val ctrlStroke = Color.argb(120, 255, 255, 255)
@@ -45,6 +64,7 @@ class TouchControlsView(context: Context) : FrameLayout(context) {
         })
     }
 
+    // Cria o visual dos analógicos
     private fun analogStickView(label: String): View {
         return LinearLayout(context).apply {
             gravity = Gravity.CENTER
@@ -62,30 +82,43 @@ class TouchControlsView(context: Context) : FrameLayout(context) {
         }
     }
 
+    // Organiza os 4 botões de ação em cruz
     private fun actionButtonsLayout(): View {
         return FrameLayout(context).apply {
             val size = dp(46)
-            
+
             // Triângulo (Superior)
-            addView(createButton("△", Color.rgb(255, 100, 100)).apply {
-                layoutParams = LayoutParams(size, size).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL }
+            addView(createButton("△", Color.rgb(0, 200, 150), BTN_TRIANGLE).apply {
+                layoutParams = LayoutParams(size, size).apply {
+                    gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                }
             })
+
             // Círculo (Direita)
-            addView(createButton("◯", Color.rgb(255, 100, 100)).apply {
-                layoutParams = LayoutParams(size, size).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END }
+            addView(createButton("◯", Color.rgb(255, 100, 100), BTN_CIRCLE).apply {
+                layoutParams = LayoutParams(size, size).apply {
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.END
+                }
             })
+
             // X (Inferior)
-            addView(createButton("✕", Color.rgb(50, 153, 255)).apply {
-                layoutParams = LayoutParams(size, size).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
+            addView(createButton("✕", Color.rgb(50, 153, 255), BTN_CROSS).apply {
+                layoutParams = LayoutParams(size, size).apply {
+                    gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                }
             })
+
             // Quadrado (Esquerda)
-            addView(createButton("☐", Color.rgb(180, 100, 255)).apply {
-                layoutParams = LayoutParams(size, size).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.START }
+            addView(createButton("☐", Color.rgb(180, 100, 255), BTN_SQUARE).apply {
+                layoutParams = LayoutParams(size, size).apply {
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                }
             })
         }
     }
 
-    private fun createButton(icon: String, color: Int): Button {
+    // Cria cada botão e conecta o evento de toque ao JNI
+    private fun createButton(icon: String, color: Int, buttonCode: Int): Button {
         return Button(context).apply {
             text = icon
             setTextColor(color)
@@ -97,9 +130,28 @@ class TouchControlsView(context: Context) : FrameLayout(context) {
                 setColor(ctrlBg)
                 setStroke(dp(2), color)
             }
+
+            // Captura pressionar e soltar para enviar em tempo real para o C++
+            setOnTouchListener { v, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        sendButtonInput(buttonCode, true)
+                        alpha = 0.6f // Feedback visual ao pressionar
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        sendButtonInput(buttonCode, false)
+                        alpha = 1.0f // Restaura opacidade
+                        v.performClick()
+                        true
+                    }
+                    else -> false
+                }
+            }
         }
     }
 
+    // Conversor de DP para Pixels
     private fun dp(value: Int): Int {
         return (value * resources.displayMetrics.density).toInt()
     }
