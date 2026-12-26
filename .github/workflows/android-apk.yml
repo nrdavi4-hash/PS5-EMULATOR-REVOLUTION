@@ -37,8 +37,15 @@ jobs:
             exit 1
           fi
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          yes | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+          # Refresh package metadata before accepting every license.
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+          # Run license acceptance again after metadata refresh; sdkmanager may
+          # discover additional package licenses on its first pass.
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
