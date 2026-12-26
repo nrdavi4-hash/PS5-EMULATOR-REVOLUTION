@@ -74,11 +74,14 @@ class HomeScreen(private val activity: Activity) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val gameCards = listOf(
-            Triple("GOD OF WAR", "RAGNARÖK", intArrayOf(Color.rgb(35, 103, 168), Color.rgb(8, 22, 54))),
-            Triple("MARVEL", "SPIDER-MAN 2", intArrayOf(Color.rgb(174, 35, 49), Color.rgb(54, 10, 31))),
-            Triple("HORIZON", "FORBIDDEN WEST", intArrayOf(Color.rgb(35, 132, 183), Color.rgb(10, 37, 77))),
-            Triple("THE LAST OF US", "PART I", intArrayOf(Color.rgb(75, 78, 77), Color.rgb(24, 29, 34))),
+        val gameCards = if (selectedGame != null) listOf(
+            Triple(selectedGame.displayName, ".${selectedGame.extension.uppercase()} • ADICIONADO", intArrayOf(Color.rgb(25, 94, 154), Color.rgb(8, 22, 54))),
+            Triple("+", "ADICIONAR JOGO", intArrayOf(Color.rgb(24, 39, 73), Color.rgb(9, 17, 38)))
+        ) else listOf(
+            Triple("BIBLIOTECA VAZIA", "ADICIONE SEUS JOGOS", intArrayOf(Color.rgb(35, 103, 168), Color.rgb(8, 22, 54))),
+            Triple("PACOTES PKG", "IDENTIFICAÇÃO", intArrayOf(Color.rgb(42, 68, 112), Color.rgb(15, 26, 55))),
+            Triple("CAPAS", "AGUARDANDO METADADOS", intArrayOf(Color.rgb(35, 132, 183), Color.rgb(10, 37, 77))),
+            Triple("PS5", "EMULAÇÃO NÃO DISPONÍVEL", intArrayOf(Color.rgb(75, 78, 77), Color.rgb(24, 29, 34))),
             Triple("+", "ADICIONAR JOGO", intArrayOf(Color.rgb(24, 39, 73), Color.rgb(9, 17, 38)))
         )
         gameCards.forEachIndexed { index, card ->
@@ -121,7 +124,7 @@ class HomeScreen(private val activity: Activity) {
         feature.addView(text("▏ EM DESTAQUE", 11f, Color.rgb(0, 174, 255), true))
         feature.addView(text(selectedGame?.displayName ?: "Sua biblioteca de jogos", 23f, white, true))
         feature.addView(text(
-            selectedGame?.let { "Arquivo .${it.extension.uppercase()} identificado. A execução ainda não está implementada." }
+            selectedGame?.let { it.recognitionStatus }
                 ?: "Adicione seus arquivos, consulte o sistema e explore a interface experimental.",
             12f, muted
         ))
@@ -215,7 +218,7 @@ class HomeScreen(private val activity: Activity) {
 
     private fun libraryDialog(game: Game?) {
         val message = game?.let {
-            "${it.displayName}\nFormato: .${it.extension}\n\nArquivo identificado; execução ainda não disponível."
+            "${it.displayName}\nArquivo: ${it.originalFileName}\nFormato: .${it.extension.uppercase()}\nCabeçalho: ${it.packageHeader}\n\n${it.recognitionStatus}\n\nO aplicativo ainda não possui um motor capaz de executar jogos PS5."
         } ?: "Nenhum arquivo selecionado. Adicione um arquivo para identificá-lo."
         AlertDialog.Builder(activity).setTitle("Biblioteca de jogos").setMessage(message)
             .setPositiveButton("Adicionar") { _, _ -> (activity as? MainActivity)?.selectGameFile() }
