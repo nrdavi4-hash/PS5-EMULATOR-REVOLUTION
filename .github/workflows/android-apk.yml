@@ -28,6 +28,7 @@ jobs:
       - name: Locate Android SDK and install packages
         shell: bash
         run: |
+          set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null)"
           if [ -z "$SDKMANAGER" ]; then
@@ -38,14 +39,22 @@ jobs:
           fi
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
 
-          # Refresh package metadata before accepting every license.
+          # Refresh repository metadata before accepting licenses.
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
-          # Run license acceptance again after metadata refresh; sdkmanager may
-          # discover additional package licenses on its first pass.
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
 
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          # sdkmanager closes stdin after the licenses are accepted. With
+          # pipefail, the resulting SIGPIPE from yes can incorrectly fail the step.
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+          SDKMANAGER_STATUS=${PIPESTATUS[1]}
+          set -o pipefail
+          if [ "$SDKMANAGER_STATUS" -ne 0 ]; then
+            echo "sdkmanager --licenses failed with exit code $SDKMANAGER_STATUS"
+            exit "$SDKMANAGER_STATUS"
+          fi
+
+          # Packages are positional arguments; sdkmanager has no --install flag.
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
