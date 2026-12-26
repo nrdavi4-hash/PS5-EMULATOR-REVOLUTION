@@ -8,9 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.revolution.ps5.MainActivity
@@ -19,345 +17,220 @@ import com.revolution.ps5.emulator.SystemInfo
 import com.revolution.ps5.games.Game
 
 class HomeScreen(private val activity: Activity) {
-    private val bg = Color.rgb(5, 10, 27)
-    private val panel = Color.rgb(16, 28, 58)
-    private val muted = Color.rgb(166, 190, 226)
-    private val accent = Color.rgb(0, 125, 255)
+    private val bg = Color.rgb(3, 8, 25)
+    private val panel = Color.rgb(14, 25, 53)
+    private val muted = Color.rgb(175, 194, 226)
     private val white = Color.WHITE
 
     fun show(selectedGame: Game? = null) {
-        val scroll = ScrollView(activity).apply {
-            isFillViewport = true
-            setBackgroundColor(bg)
-        }
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(22), dp(18), dp(28))
+            setPadding(dp(16), dp(10), dp(16), dp(10))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(9, 24, 62), bg, Color.rgb(3, 7, 20))
+                intArrayOf(Color.rgb(5, 20, 57), Color.rgb(3, 8, 25), Color.rgb(2, 5, 17))
             )
         }
 
-        val header = LinearLayout(activity).apply {
-            gravity = Gravity.CENTER_VERTICAL
-        }
+        val header = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(TextView(activity).apply {
             text = "◉"
-            textSize = 31f
-            setTextColor(Color.rgb(95, 170, 255))
-            typeface = Typeface.DEFAULT_BOLD
+            textSize = 30f
+            setTextColor(Color.rgb(91, 170, 255))
             setPadding(0, 0, dp(10), 0)
         })
-        header.addView(LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(TextView(activity).apply {
-                text = "PS5 Emulator Revolution"
-                textSize = 19f
-                setTextColor(white)
-                typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            })
-            addView(TextView(activity).apply {
-                text = "CENTRAL EXPERIMENTAL PARA ANDROID"
-                textSize = 9f
-                letterSpacing = .12f
-                setTextColor(muted)
-            })
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(TextView(activity).apply {
-            text = "ALPHA"
-            textSize = 10f
-            setTextColor(white)
-            setPadding(dp(11), dp(7), dp(11), dp(7))
-            background = rounded(Color.rgb(25, 74, 143), 30)
-        })
-        root.addView(header)
+        val brand = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(text("PS5 Emulator Revolution", 19f, white, true))
+        brand.addView(text("Jogue seus jogos no Android • PROJETO EXPERIMENTAL", 9f, muted))
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(text("⌕     ⚙     ◉     ANDROID", 15f, white, true))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(42)))
 
         val nav = LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(18), 0, dp(4))
+            setPadding(0, dp(3), 0, dp(5))
         }
-        listOf("⌂  Início", "▣  Jogos", "▤  Arquivos", "⚙  Ajustes").forEachIndexed { index, label ->
-            val item = TextView(activity).apply {
+        listOf("⌂  Início", "▣  Jogos", "▤  Arquivos", "⚙  Configurações").forEachIndexed { index, label ->
+            val tab = TextView(activity).apply {
                 text = label
-                textSize = 11f
+                textSize = 12f
                 gravity = Gravity.CENTER
                 setTextColor(if (index == 0) white else muted)
-                setPadding(dp(11), dp(11), dp(11), dp(11))
-                if (index == 0) background = rounded(Color.rgb(0, 91, 205), 24)
+                setPadding(dp(15), dp(8), dp(15), dp(8))
+                if (index == 0) background = rounded(Color.rgb(0, 91, 210), 24)
                 setOnClickListener {
                     when (index) {
                         0 -> show(selectedGame)
-                        1, 2 -> showLibraryInfo(selectedGame)
-                        3 -> showSettings()
+                        1, 2 -> libraryDialog(selectedGame)
+                        3 -> settingsDialog()
                     }
                 }
             }
-            nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
+            nav.addView(tab, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        root.addView(nav)
+        root.addView(nav, LinearLayout.LayoutParams(-1, dp(42)))
 
-        val hero = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(22), dp(20), dp(20))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(0, 91, 194), Color.rgb(20, 52, 115), Color.rgb(22, 27, 73))
-            ).apply { cornerRadius = dp(22).toFloat() }
-            elevation = dp(7).toFloat()
+        val games = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        hero.addView(TextView(activity).apply {
-            text = "SUA CENTRAL DE JOGOS"
-            textSize = 10f
-            letterSpacing = .18f
-            setTextColor(Color.rgb(194, 222, 255))
-        })
-        hero.addView(TextView(activity).apply {
-            text = selectedGame?.displayName ?: "Bem-vindo ao\nPS5 Emulator Revolution"
-            textSize = 25f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(10), 0, dp(7))
-        })
-        hero.addView(TextView(activity).apply {
-            text = if (selectedGame != null)
-                "Arquivo identificado: .${selectedGame.extension.uppercase()}. A execução de jogos PS5 ainda não está implementada."
-            else
-                "Organize seus arquivos e consulte as informações do seu dispositivo em uma interface inspirada no console."
-            textSize = 13f
-            setTextColor(Color.rgb(220, 234, 255))
-        })
-        val add = Button(activity).apply {
-            text = "＋   Adicionar jogo"
-            isAllCaps = false
-            textSize = 14f
-            setTextColor(white)
-            background = rounded(Color.rgb(0, 117, 255), 13)
-            setOnClickListener { (activity as? MainActivity)?.selectGameFile() }
-        }
-        hero.addView(add, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(18) })
-        root.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
-
-        section(root, "JOGOS EM DESTAQUE")
-        val gamesRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        val horizontal = HorizontalScrollView(activity).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(gamesRow)
-        }
-        val cards = listOf(
-            Triple("BIBLIOTECA", "Seus arquivos", intArrayOf(Color.rgb(0, 104, 220), Color.rgb(21, 38, 92))),
-            Triple("ARQUIVOS", "Adicionar jogo", intArrayOf(Color.rgb(54, 71, 112), Color.rgb(22, 30, 60))),
-            Triple("SISTEMA", "Diagnóstico", intArrayOf(Color.rgb(25, 105, 120), Color.rgb(16, 42, 75)))
+        val gameCards = listOf(
+            Triple("GOD OF WAR", "RAGNARÖK", intArrayOf(Color.rgb(22, 75, 131), Color.rgb(12, 25, 58))),
+            Triple("MARVEL", "SPIDER-MAN 2", intArrayOf(Color.rgb(128, 25, 36), Color.rgb(48, 12, 28))),
+            Triple("HORIZON", "FORBIDDEN WEST", intArrayOf(Color.rgb(27, 104, 160), Color.rgb(13, 37, 72))),
+            Triple("THE LAST OF US", "PART I", intArrayOf(Color.rgb(75, 78, 77), Color.rgb(24, 29, 34))),
+            Triple("+", "ADICIONAR JOGO", intArrayOf(Color.rgb(24, 39, 73), Color.rgb(9, 17, 38)))
         )
-        cards.forEachIndexed { index, item ->
+        gameCards.forEachIndexed { index, card ->
             val tile = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                gravity = Gravity.BOTTOM
-                setPadding(dp(14), dp(14), dp(14), dp(14))
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(8), dp(5), dp(8))
                 background = GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR, item.third
-                ).apply { cornerRadius = dp(17).toFloat() }
+                    GradientDrawable.Orientation.TL_BR, card.third
+                ).apply {
+                    cornerRadius = dp(12).toFloat()
+                    if (index == 0) setStroke(dp(2), Color.rgb(0, 157, 255))
+                }
                 setOnClickListener {
-                    when (index) {
-                        0 -> showLibraryInfo(selectedGame)
-                        1 -> (activity as? MainActivity)?.selectGameFile()
-                        2 -> showGraphicsInfo()
-                    }
+                    if (index == 4) (activity as? MainActivity)?.selectGameFile()
+                    else if (index == 0 && selectedGame != null) libraryDialog(selectedGame)
+                    else Toast.makeText(activity, "Cartão ilustrativo. Adicione um arquivo para identificá-lo.", Toast.LENGTH_SHORT).show()
                 }
             }
-            tile.addView(TextView(activity).apply {
-                text = when (index) { 0 -> "▣"; 1 -> "+"; else -> "◈" }
-                textSize = 34f
-                setTextColor(white)
-            })
-            tile.addView(TextView(activity).apply {
-                text = item.first
-                textSize = 9f
-                letterSpacing = .12f
-                setTextColor(Color.rgb(194, 220, 255))
-                setPadding(0, dp(9), 0, dp(3))
-            })
-            tile.addView(TextView(activity).apply {
-                text = item.second
-                textSize = 15f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(white)
-            })
-            gamesRow.addView(tile, LinearLayout.LayoutParams(dp(150), dp(145)).apply {
-                rightMargin = dp(10)
+            tile.addView(text(if (index == 4) "+" else when (index) {
+                0 -> "⚔"; 1 -> "🕷"; 2 -> "◇"; else -> "▰"
+            }, if (index == 4) 34f else 26f, white, true))
+            tile.addView(text(card.first, 10f, Color.rgb(205, 224, 255), true))
+            tile.addView(text(card.second, 11f, white, true))
+            games.addView(tile, LinearLayout.LayoutParams(0, dp(118), 1f).apply {
+                setMargins(dp(4), dp(3), dp(4), dp(3))
             })
         }
-        root.addView(horizontal, LinearLayout.LayoutParams(-1, -2))
+        root.addView(games, LinearLayout.LayoutParams(-1, dp(126)))
 
-        section(root, "ACESSO RÁPIDO")
-        infoRow(root, "▦", "Biblioteca de jogos", "Consultar arquivo selecionado") {
-            showLibraryInfo(selectedGame)
-        }
-        infoRow(root, "◈", "Desempenho do dispositivo", "CPU, Android e arquitetura") {
-            AlertDialog.Builder(activity).setTitle("Informações do dispositivo")
-                .setMessage(SystemInfo.summary()).setPositiveButton("OK", null).show()
-        }
-        infoRow(root, "◇", "Diagnóstico gráfico", "Consulta informativa de recursos Vulkan") {
-            showGraphicsInfo()
-        }
-        infoRow(root, "⚙", "Estado do projeto", "Ver recursos disponíveis e pendentes") {
-            AlertDialog.Builder(activity).setTitle("Estado da emulação")
-                .setMessage(
-                    "Identificação de arquivos: experimental\nBiblioteca: básica\nDiagnóstico: informativo\n\n${CompatibilityChecker.emulatorStatus()}\n\nEsta interface não executa jogos de PS5."
-                ).setPositiveButton("Entendi", null).show()
-        }
-
-        section(root, "CONTROLES TOUCH • DEMONSTRAÇÃO")
-        root.addView(controllerPad())
-        root.addView(TextView(activity).apply {
-            text = "Os controles são demonstrativos nesta versão. Eles ainda não enviam comandos para um motor de emulação."
-            textSize = 10f
-            gravity = Gravity.CENTER
-            setTextColor(muted)
-            setPadding(dp(8), dp(8), dp(8), dp(4))
-        })
-
-        root.addView(TextView(activity).apply {
-            text = "PS5 EMULATOR REVOLUTION • PROJETO EXPERIMENTAL\nInterface inspirada no PlayStation. Não é um produto oficial da Sony."
-            textSize = 9f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(112, 137, 180))
-            setPadding(0, dp(24), 0, dp(8))
-        })
-        scroll.addView(root)
-        activity.setContentView(scroll)
-    }
-
-    private fun controllerPad(): View {
-        val area = LinearLayout(activity).apply {
+        val lower = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(12), dp(8), dp(12))
-            background = rounded(Color.rgb(10, 18, 40), 20)
         }
-        val directions = LinearLayout(activity).apply {
+        val feature = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(5), dp(12), dp(5))
         }
-        directions.addView(touchButton("▲"))
-        val middle = LinearLayout(activity).apply {
-            gravity = Gravity.CENTER
+        feature.addView(text("▏ EM DESTAQUE", 11f, Color.rgb(0, 174, 255), true))
+        feature.addView(text(selectedGame?.displayName ?: "Sua biblioteca de jogos", 23f, white, true))
+        feature.addView(text(
+            selectedGame?.let { "Arquivo .${it.extension.uppercase()} identificado. A execução ainda não está implementada." }
+                ?: "Adicione seus arquivos, consulte o sistema e explore a interface experimental.",
+            12f, muted
+        ))
+        val buttons = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        middle.addView(touchButton("◀"))
-        middle.addView(touchButton("●"))
-        middle.addView(touchButton("▶"))
-        directions.addView(middle)
-        directions.addView(touchButton("▼"))
-        area.addView(directions, LinearLayout.LayoutParams(0, -2, 1f))
+        buttons.addView(actionButton("＋ Adicionar") {
+            (activity as? MainActivity)?.selectGameFile()
+        }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        buttons.addView(actionButton("Diagnóstico") {
+            AlertDialog.Builder(activity).setTitle("Informações do dispositivo")
+                .setMessage(SystemInfo.summary() + "\n\n" + CompatibilityChecker.emulatorStatus())
+                .setPositiveButton("OK", null).show()
+        }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(8) })
+        feature.addView(buttons, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        lower.addView(feature, LinearLayout.LayoutParams(0, -1, 1.45f))
 
-        val actions = LinearLayout(activity).apply {
+        val controls = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(6), dp(5), dp(6), dp(5))
+            background = rounded(Color.argb(125, 8, 17, 39), 18)
+        }
+        val dpad = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        val top = LinearLayout(activity).apply { gravity = Gravity.CENTER }
-        top.addView(touchButton("△"))
-        val bottom = LinearLayout(activity).apply { gravity = Gravity.CENTER }
-        bottom.addView(touchButton("□"))
-        bottom.addView(touchButton("×"))
-        bottom.addView(touchButton("○"))
-        actions.addView(top)
-        actions.addView(bottom)
-        area.addView(actions, LinearLayout.LayoutParams(0, -2, 1f))
-        return area
+        dpad.addView(touch("▲"))
+        val horizontal = LinearLayout(activity).apply { gravity = Gravity.CENTER }
+        horizontal.addView(touch("◀"))
+        horizontal.addView(touch("●"))
+        horizontal.addView(touch("▶"))
+        dpad.addView(horizontal)
+        dpad.addView(touch("▼"))
+        controls.addView(dpad, LinearLayout.LayoutParams(0, -2, 1f))
+
+        val face = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        face.addView(touch("△"))
+        val faceBottom = LinearLayout(activity).apply { gravity = Gravity.CENTER }
+        faceBottom.addView(touch("□"))
+        faceBottom.addView(touch("×"))
+        faceBottom.addView(touch("○"))
+        face.addView(faceBottom)
+        controls.addView(face, LinearLayout.LayoutParams(0, -2, 1f))
+        lower.addView(controls, LinearLayout.LayoutParams(0, -1, 1f))
+        root.addView(lower, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        root.addView(text(
+            "L2 / L1                                      CONTROLES TOUCH DEMONSTRATIVOS                                      R1 / R2",
+            9f, muted
+        ).apply { gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+        activity.setContentView(root)
     }
 
-    private fun touchButton(symbol: String): TextView = TextView(activity).apply {
+    private fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(activity).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+            maxLines = 2
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+    private fun touch(symbol: String): TextView = TextView(activity).apply {
         text = symbol
-        textSize = 18f
+        textSize = 17f
         gravity = Gravity.CENTER
         setTextColor(white)
-        background = rounded(Color.rgb(35, 53, 88), 40)
+        background = rounded(Color.rgb(43, 59, 91), 40)
         setOnClickListener {
-            Toast.makeText(activity, "Controle demonstrativo: $symbol", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "Botão touch: $symbol (demonstração)", Toast.LENGTH_SHORT).show()
         }
-        layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-            setMargins(dp(3), dp(3), dp(3), dp(3))
+        layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply {
+            setMargins(dp(2), dp(2), dp(2), dp(2))
         }
     }
 
-    private fun showLibraryInfo(game: Game?) {
+    private fun actionButton(label: String, click: () -> Unit) = Button(activity).apply {
+        text = label
+        textSize = 11f
+        isAllCaps = false
+        setTextColor(white)
+        background = rounded(Color.rgb(0, 103, 224), 12)
+        setOnClickListener { click() }
+    }
+
+    private fun libraryDialog(game: Game?) {
         val message = game?.let {
-            "${it.displayName}\nFormato: .${it.extension}\n\nO arquivo foi identificado, mas ainda não pode ser executado pelo projeto."
-        } ?: "Nenhum arquivo selecionado. Use Adicionar jogo para escolher um arquivo."
-        AlertDialog.Builder(activity).setTitle("Biblioteca de jogos")
-            .setMessage(message)
-            .setPositiveButton("Adicionar arquivo") { _, _ ->
-                (activity as? MainActivity)?.selectGameFile()
-            }.setNegativeButton("Fechar", null).show()
+            "${it.displayName}\nFormato: .${it.extension}\n\nArquivo identificado; execução ainda não disponível."
+        } ?: "Nenhum arquivo selecionado. Adicione um arquivo para identificá-lo."
+        AlertDialog.Builder(activity).setTitle("Biblioteca de jogos").setMessage(message)
+            .setPositiveButton("Adicionar") { _, _ -> (activity as? MainActivity)?.selectGameFile() }
+            .setNegativeButton("Fechar", null).show()
     }
 
-    private fun showGraphicsInfo() {
-        AlertDialog.Builder(activity).setTitle("Diagnóstico Vulkan")
-            .setMessage(com.revolution.ps5.graphics.VulkanInfo.summary(activity))
-            .setPositiveButton("OK", null).show()
-    }
-
-    private fun showSettings() {
+    private fun settingsDialog() {
         AlertDialog.Builder(activity).setTitle("Configurações")
-            .setMessage("Versão experimental\nTema: Azul escuro\nControles touch: demonstração\nMotor de emulação PS5: não implementado.")
+            .setMessage("Orientação: paisagem\nTema: azul escuro\nControles touch: demonstração\nEmulação PS5: não implementada.")
             .setPositiveButton("OK", null).show()
-    }
-
-    private fun section(root: LinearLayout, title: String) {
-        root.addView(TextView(activity).apply {
-            text = title
-            textSize = 10f
-            letterSpacing = .15f
-            setTextColor(Color.rgb(111, 183, 255))
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(22), 0, dp(10))
-        })
-    }
-
-    private fun infoRow(root: LinearLayout, symbol: String, title: String, detail: String, click: () -> Unit) {
-        val row = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(13), dp(12), dp(12), dp(12))
-            background = rounded(panel, 15)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { click() }
-        }
-        row.addView(TextView(activity).apply {
-            text = symbol
-            textSize = 24f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(126, 190, 255))
-            background = rounded(Color.rgb(28, 52, 91), 12)
-        }, LinearLayout.LayoutParams(dp(45), dp(45)))
-        val labels = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, dp(4), 0)
-        }
-        labels.addView(TextView(activity).apply {
-            text = title
-            textSize = 14f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
-        })
-        labels.addView(TextView(activity).apply {
-            text = detail
-            textSize = 10f
-            setTextColor(muted)
-            setPadding(0, dp(4), 0, 0)
-        })
-        row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(TextView(activity).apply {
-            text = "›"
-            textSize = 25f
-            setTextColor(muted)
-        })
-        root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
     }
 
     private fun rounded(color: Int, radius: Int) =
         GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
 
-    private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
+    private fun dp(value: Int) =
+        (value * activity.resources.displayMetrics.density).toInt()
 }
