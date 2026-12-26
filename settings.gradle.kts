@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PS5-EMULATOR-REVOLUTION"
+rootProject.name = "PS4-EMULATOR-REVOLUTION"
 include(":app")
