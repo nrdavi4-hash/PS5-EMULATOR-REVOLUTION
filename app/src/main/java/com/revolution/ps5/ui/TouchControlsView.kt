@@ -6,6 +6,9 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
@@ -30,6 +33,7 @@ class TouchControlsView(context: Context) : FrameLayout(context) {
     // Declaração das funções nativas (JNI) implementadas no main.cpp
     private external fun sendButtonInput(buttonCode: Int, isPressed: Boolean)
     external fun launchGame(gameTitle: String): Boolean
+    external fun setSurface(surface: Surface?)
 
     // Cores e estilos da interface
     private val whiteSoft = Color.argb(210, 255, 255, 255)
@@ -38,6 +42,25 @@ class TouchControlsView(context: Context) : FrameLayout(context) {
 
     init {
         layoutParams = LayoutParams(-1, -1)
+
+        // SurfaceView em tela cheia (camada inferior onde o C++ desenha o vídeo)
+        val surfaceView = SurfaceView(context).apply {
+            layoutParams = LayoutParams(-1, -1)
+            holder.addCallback(object : SurfaceHolder.Callback {
+                override fun surfaceCreated(holder: SurfaceHolder) {
+                    setSurface(holder.surface)
+                }
+
+                override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                    setSurface(holder.surface)
+                }
+
+                override fun surfaceDestroyed(holder: SurfaceHolder) {
+                    setSurface(null)
+                }
+            })
+        }
+        addView(surfaceView)
 
         // Analógico Esquerdo (L3)
         addView(analogStickView("L").apply {
