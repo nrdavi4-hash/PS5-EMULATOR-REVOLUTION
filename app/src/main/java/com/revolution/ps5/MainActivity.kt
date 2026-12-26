@@ -41,6 +41,7 @@ class MainActivity : Activity() {
                 game?.displayName ?: "Não foi possível ler o arquivo",
                 Toast.LENGTH_LONG
             ).show()
+            HomeScreen(this).show(game)
         }
     }
 }
