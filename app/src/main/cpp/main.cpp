@@ -37,6 +37,25 @@ struct PadState {
     std::atomic<uint32_t> buttons{0};
 };
 
+// Subsistema de Áudio básico (buffer PCM 48kHz stereo, padrão do PS4)
+struct AudioSubsystem {
+    std::atomic<bool> enabled{true};
+    std::atomic<float> volume{1.0f};
+    std::vector<int16_t> pcmBuffer;
+
+    void init(int bufferSize = 4096) {
+        pcmBuffer.resize(bufferSize, 0);
+        LOGI("Subsistema de audio inicializado (48kHz Stereo, buffer=%d).", bufferSize);
+    }
+};
+
+// Subsistema Gráfico básico (controle de resolução interna e fps)
+struct GraphicsSubsystem {
+    std::atomic<int> renderWidth{1280};
+    std::atomic<int> renderHeight{720};
+    std::atomic<bool> showDebugOverlay{true};
+};
+
 // Estado básico dos registradores de CPU x86-64 (PS4)
 struct CpuState {
     uint64_t rax = 0, rbx = 0, rcx = 0, rdx = 0;
@@ -75,9 +94,21 @@ public:
     uint64_t entryPoint = 0;
     PadState padState;
     CpuState cpu;
+    AudioSubsystem audio;
+    GraphicsSubsystem graphics;
     ANativeWindow* window = nullptr;
+    std::string gameDir;
 
-    GameContext(const std::string& path) : filePath(path) {}
+    GameContext(const std::string& path) : filePath(path) {
+        // Extrai a pasta raiz do jogo para montar o sistema de arquivos virtual (/app0)
+        size_t lastSlash = path.find_last_of("/\\");
+        if (lastSlash != std::string::npos) {
+            gameDir = path.substr(0, lastSlash);
+        } else {
+            gameDir = ".";
+        }
+        audio.init();
+    }
 
     ~GameContext() {
         stop();
@@ -212,6 +243,7 @@ public:
 
     // Inicia o loop de emulação em segundo plano
     bool start() {
+        LOGI("Montando /app0 em: %s", gameDir.c_str());
         if (!loadExecutable()) {
             return false;
         }
@@ -280,5 +312,45 @@ Java_com_revolution_ps4_ui_TouchControlsView_setSurface(
         currentGame->setSurface(window);
     } else {
         currentGame->setSurface(nullptr);
+    }
+}
+
+// Recebe o caminho do eboot.bin / elf importado e inicia o núcleo
+extern "C"
+JNIEXPORT jboolean JNICALL
+Java_com_revolution_ps4_ui_TouchControlsView_launchGame(
+        JNIEnv *env,
+        jobject thiz,
+        jstring gamePath) {
+
+    if (currentGame != nullptr) {
+        delete currentGame;
+        currentGame = nullptr;
+    }
+
+    const char* nativePath = env->GetStringUTFChars(gamePath, nullptr);
+    std::string pathStr(nativePath);
+    env->ReleaseStringUTFChars(gamePath, nativePath);
+
+    currentGame = new GameContext(pathStr);
+    return currentGame->start() ? JNI_TRUE : JNI_FALSE;
+}
+
+// Atualiza o estado dos botões enviados pela TouchControlsView
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_revolution_ps4_ui_TouchControlsView_sendButtonInput(
+        JNIEnv *env,
+        jobject thiz,
+        jint buttonCode,
+        jboolean isPressed) {
+
+    if (currentGame == nullptr) return;
+
+    uint32_t mask = 1u << (buttonCode - 1);
+    if (isPressed == JNI_TRUE) {
+        currentGame->padState.buttons |= mask;
+    } else {
+        currentGame->padState.buttons &= ~mask;
     }
 }
