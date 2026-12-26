@@ -1,3 +1,4 @@
+# CI workflow for compiling the Android debug APK.
 name: Build Android APK
 
 on:
